@@ -751,7 +751,15 @@ class PreparedStatement:
 
     def close(self):
         self.con.close_prepared_statement(self.name_bin)
+        # release the reference so the prepared statement can't be reused
         self.con = None
+        self._context = None
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc, tb):
+        self.close()
 
 
 __all__ = [

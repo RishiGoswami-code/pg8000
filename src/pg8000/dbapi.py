@@ -646,6 +646,32 @@ class Cursor:
         pass
 
 
+class PreparedStatement:
+    def __init__(self, con, operation):
+        self.con = con
+        self.operation = operation
+        statement, self.make_args = to_statement(operation)
+        self.name_bin, self.row_desc, self.input_funcs = con.prepare_statement(
+            statement, ()
+        )
+
+    def run(self, **vals):
+        params = make_params(self.con.py_types, self.make_args(vals))
+        # ...existing code...
+        return tuple() if self._context.rows is None else tuple(self._context.rows)
+
+    def close(self):
+        self.con.close_prepared_statement(self.name_bin)
+        self.con = None
+        self._context = None
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc, tb):
+        self.close()
+
+
 class Connection(CoreConnection):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

@@ -232,10 +232,16 @@ class PreparedStatement:
         self.name_bin, self.cols, self.input_funcs = con.prepare_statement(
             self.statement, oids
         )
+        # store prepared columns metadata so it is available before run()
+        self._columns = self.cols
+        self._context = None
 
     @property
     def columns(self):
-        return self._context.columns
+        # return columns from the last run if available, otherwise prepared columns
+        if self._context is not None and getattr(self._context, "columns", None) is not None:
+            return self._context.columns
+        return self._columns
 
     def run(self, stream=None, **params):
         params = make_params(self.con.py_types, self.make_vals(params))
@@ -248,6 +254,16 @@ class PreparedStatement:
 
     def close(self):
         self.con.close_prepared_statement(self.name_bin)
+        # detach references to help GC and avoid reuse after close
+        self.con = None
+        self._context = None
+        self._columns = None
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc, tb):
+        self.close()
 
 
 __all__ = [

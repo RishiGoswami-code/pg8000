@@ -761,31 +761,24 @@ Another way is to override the type that pg8000 sends along with each parameter:
 
 ### Prepared Statements
 
-[Prepared statements](https://www.postgresql.org/docs/current/sql-prepare.html) can be
-useful in improving performance when you have a statement that's executed repeatedly.
-Here's an example:
+A prepared statement object is returned by the `pg8000.native.Connection.prepare()`
+method of a connection. It has the following methods:
+
+- *ps.run(\*\*kwargs)* - execute the prepared statement.
+
+You can also use a prepared statement as a context manager to ensure it is closed:
 
 ```python
 >>> import pg8000.native
 >>>
 >>> con = pg8000.native.Connection("postgres", password="cpsnow")
->>>
->>> # Create the prepared statement
->>> ps = con.prepare("SELECT cast(:v as varchar)")
->>>
->>> # Execute the statement repeatedly
->>> ps.run(v="speedy")
+>>> # Create the prepared statement and use it with context manager
+>>> with con.prepare("SELECT cast(:v as varchar)") as ps:
+...     ps.run(v="speedy")
 [['speedy']]
->>> ps.run(v="rapid")
+...     ps.run(v="rapid")
 [['rapid']]
->>> ps.run(v="swift")
-[['swift']]
->>>
->>> # Close the prepared statement, releasing resources on the server
->>> ps.close()
->>>
 >>> con.close()
-
 ```
 
 
@@ -1660,7 +1653,7 @@ Creates a connection to a PostgreSQL database.
   - An instance of `ssl.SSLContext` which will be used to create the SSL connection.
 - *timeout* - This is the time in seconds before the connection to the server will time out. The default is `None` which means no timeout.
 - *tcp_keepalive* - If `True` then use [TCP keepalive](https://en.wikipedia.org/wiki/Keepalive#TCP_keepalive). The default is `True`.
-- *application_name* - Sets the [application\_name](https://www.postgresql.org/docs/current/runtime-config-logging.html#GUC-APPLICATION-NAME). If your server character encoding is not `ascii` or `utf8`, then you need to provide values as bytes, eg. `'my_application_name'.encode('EUC-JP')`. The default is `None` which means that the server will set the application name.
+- *application_name* - Sets the [application\_name](https://www.postgresql.org/docs/current/runtime-config-logging.html#GUC-APPLICATION-NAME). If your server character encoding is not `ascii` or `utf8`, then you need to provide values as bytes, eg.  `'my_application_name'.encode('EUC-JP')`. The default is `None` which means that the server will set the application name.
 - *replication* - Used to run in [streaming replication mode](https://www.postgresql.org/docs/current/protocol-replication.html). If your server character encoding is not `ascii` or `utf8`, then you need to provide values as bytes, eg. `'database'.encode('EUC-JP')`.
 - *sock* - A socket-like object to use for the connection. For example, `sock` could be a plain `socket.socket`, or it could represent an SSH tunnel or perhaps an `ssl.SSLSocket` to an SSL proxy. If an `ssl.SSLContext` is provided, then it will be used to attempt to create an SSL socket from the provided socket. 
 
@@ -2024,6 +2017,7 @@ the easiest to express:
 
 ```
 host    pg8000_md5           all        127.0.0.1/32            md5
+
 host    pg8000_gss           all        127.0.0.1/32            gss
 host    pg8000_password      all        127.0.0.1/32            password
 host    pg8000_scram_sha_256 all        127.0.0.1/32            scram-sha-256
@@ -2138,7 +2132,7 @@ twine upload dist/*
 
 ### Version 1.29.4, 2022-12-14
 
-- Fixed bug in `pg8000.dbapi` in the `setinputsizes()` method where if a `size` was a recognized Python type, the method failed.
+- Fixed bug in `pg8000.dbapi` in the `setinputsizes()` method where a `size` was a recognized Python type, the method failed.
 
 
 ### Version 1.29.3, 2022-10-26
